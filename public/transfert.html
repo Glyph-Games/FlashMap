@@ -3,30 +3,50 @@
 <head>
   <meta charset="utf-8">
   <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FlashMap · Transfert vers FlashMap Plus</title>
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #eef2ff; color: #1f2937; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    #status { max-width: 22rem; margin: 0; padding: 2rem; text-align: center; font-size: 1.05rem; line-height: 1.5; }
+  </style>
 </head>
 <body>
-<script>
+<p id="status" hidden></p>
+<script id="transfer-bridge">
 // Passerelle de transfert vers FlashMap Plus.
 //
-// FlashMap Plus (sur un sous-domaine de flashmap.app) charge cette page dans une iframe
-// invisible pour récupérer, à la demande de l'abonné, les leçons que la Community Edition
-// enregistre dans ce navigateur. La page ne fait que lire : elle ne modifie rien et ne crée
-// jamais la base IndexedDB si elle n'existe pas.
+// FlashMap Plus (sur un sous-domaine de flashmap.app) l'utilise pour récupérer, à la demande de
+// l'abonné, les leçons que la Community Edition enregistre dans ce navigateur. La page ne fait
+// que lire : elle ne modifie rien et ne crée jamais la base IndexedDB si elle n'existe pas.
 //
-// Elle ne répond qu'aux pages de FlashMap (sous-domaines https de flashmap.app ; localhost
-// pour le développement). Un autre site qui l'intègre n'obtient rien : il n'est pas sur la
-// liste, et les navigateurs lui donneraient de toute façon un stockage cloisonné, donc vide.
+// Deux façons de l'utiliser :
+// - Iframe invisible (Chrome, Edge, Firefox) : FlashMap Plus demande, la page répond.
+//     demande : { type: 'flashmap-ce-transfer:request', requestId }
+//     réponse : { type: 'flashmap-ce-transfer:data', requestId, data }
+// - Fenêtre ouverte par FlashMap Plus : Safari et les navigateurs d'iPhone et d'iPad donnent à
+//   une iframe un stockage cloisonné, donc vide ; une fenêtre lit le vrai. Paramètres après le # :
+//   id (la demande), to (l'adresse de la page de FlashMap Plus), next (adresses de la Community
+//   Edition à lire ensuite, séparées par des virgules : le serveur répond aussi sur www et en
+//   http, et le navigateur garde un stockage par adresse). La page envoie ses leçons à
+//   window.opener, { type: 'flashmap-ce-transfer:data', requestId, data, last }, puis passe à
+//   l'adresse suivante, ou se ferme après la dernière (last: true).
 //
-// Protocole (postMessage) :
-//   demande : { type: 'flashmap-ce-transfer:request', requestId }
-//   réponse : { type: 'flashmap-ce-transfer:data', requestId, data }
 //   data : { lessons: { id: leçon }, folders: { id: dossier }, externalModes: { id: mode } },
-//          ou null si ce navigateur n'a aucune leçon de la Community Edition.
+//          ou null si cette adresse n'a aucune leçon de la Community Edition.
+//
+// Elle n'envoie rien qu'aux pages de FlashMap (sous-domaines https de flashmap.app ; localhost
+// quand elle-même est servie par localhost, pour le développement). Une fenêtre ouverte par un
+// autre site n'obtient rien : le navigateur ne délivre le message qu'à la page de `to`.
 (function () {
   'use strict';
 
-  var ALLOWED_ORIGIN = /^(https:\/\/([a-z0-9-]+\.)+flashmap\.app|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/;
+  var LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var ALLOWED_ORIGIN = LOCAL
+    ? /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+    : /^https:\/\/([a-z0-9-]+\.)+flashmap\.app$/;
+  var CE_ORIGIN = LOCAL
+    ? /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/
+    : /^https?:\/\/(www\.)?flashmap\.app$/;
 
   function readJson(key) {
     try {
@@ -91,6 +111,7 @@
     });
   }
 
+  // Iframe : une réponse à chaque demande.
   window.addEventListener('message', function (event) {
     if (!ALLOWED_ORIGIN.test(event.origin)) return;
     var message = event.data;
@@ -98,6 +119,37 @@
     collect().then(function (data) {
       event.source.postMessage({ type: 'flashmap-ce-transfer:data', requestId: message.requestId, data: data }, event.origin);
     });
+  });
+
+  // Fenêtre : envoi des leçons de cette adresse, puis adresse suivante.
+  var params = new URLSearchParams(location.hash.slice(1));
+  var requestId = params.get('id');
+  if (!requestId) return;
+  var status = document.getElementById('status');
+  function show(text) {
+    status.textContent = text;
+    status.hidden = false;
+  }
+  var to = params.get('to');
+  if (!window.opener || !to || !ALLOWED_ORIGIN.test(to)) {
+    show('Ouvrez cette page depuis FlashMap Plus pour y transférer vos leçons.');
+    return;
+  }
+  show('Recherche de vos leçons pour FlashMap Plus…');
+  var next = (params.get('next') || '').split(',').filter(function (origin) {
+    return CE_ORIGIN.test(origin) && origin !== location.origin;
+  });
+  collect().then(function (data) {
+    try {
+      window.opener.postMessage({ type: 'flashmap-ce-transfer:data', requestId: requestId, data: data, last: next.length === 0 }, to);
+    } catch (e) { /* FlashMap Plus fermé entre-temps */ }
+    if (next.length > 0) {
+      params.set('next', next.slice(1).join(','));
+      location.replace(next[0] + location.pathname + '#' + params.toString());
+    } else {
+      show('C\'est fait : vous pouvez fermer cette fenêtre.');
+      window.close();
+    }
   });
 })();
 </script>

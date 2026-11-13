@@ -62,7 +62,10 @@ npm run build
 
 ### Transfer to FlashMap Plus
 
-`public/transfert.html` lets FlashMap Plus, served from a subdomain of `flashmap.app`, read the lessons this browser keeps for the Community Edition, at the subscriber's request, through an invisible iframe. The page only reads (it never creates the IndexedDB database), and only answers pages served from `https://*.flashmap.app` (and `localhost`, for development).
+`public/transfert.html` lets FlashMap Plus, served from a subdomain of `flashmap.app`, read the lessons this browser keeps for the Community Edition, at the subscriber's request. The page only reads (it never creates the IndexedDB database), and only sends lessons to pages served from `https://*.flashmap.app` (or `localhost`, when the page itself is served from `localhost`, for development). Tests: `src/transfertBridge.test.js`.
+
+- **Invisible iframe** (Chrome, Edge, Firefox): FlashMap Plus asks, the page answers. The app and the Community Edition are on the same site, so these browsers give the iframe the Community Edition's own storage.
+- **Window** opened by FlashMap Plus, after a click: Safari, and every browser on iPhone and iPad, give an iframe a storage partitioned by the address of the page around it, so an empty one; a window reads the real one. The window goes through each address of the Community Edition in turn (`https://flashmap.app`, `https://www.flashmap.app`, then both in `http`), sends what it finds to FlashMap Plus, and closes. The server answers on all four without redirecting, and the browser keeps lessons apart for each address: do not add a redirect or HSTS without a way to bring those lessons along, or they would no longer show up in the Community Edition.
 
 When deploying, allow this page, and only this one, to be framed by those subdomains. With Nginx:
 
