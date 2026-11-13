@@ -4,12 +4,16 @@ import './index.css';
 import Router from './Router';
 import reportWebVitals from './reportWebVitals';
 
-const root = ReactDOM.createRoot(document.getElementById('root'));
-root.render(
-  <React.StrictMode>
-    <Router />
-  </React.StrictMode>
-);
+// public/index.html redirige déjà vers FlashMap EIE : rien ne démarre. L'app lirait sinon le
+// code de partage de l'adresse, et un partage à usage unique serait consommé avant EIE.
+if (!window.flashmapRedirectingToEie) {
+  const root = ReactDOM.createRoot(document.getElementById('root'));
+  root.render(
+    <React.StrictMode>
+      <Router />
+    </React.StrictMode>
+  );
+}
 
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))

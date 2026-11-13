@@ -2,6 +2,58 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <!--
+      Comptes FlashMap EIE et abonnés FlashMap Plus : redirection vers EIE avant tout le reste
+      (README, « Redirect to FlashMap EIE » ; tests : src/eieRedirect.test.js).
+    -->
+    <script id="eie-redirect">
+      (function () {
+        try {
+          var path = location.pathname;
+          if (path !== '/' && path !== '/index.html') return;
+          var params = new URLSearchParams(location.search);
+          // Témoin posé par EIE, sans donnée personnelle : « 1 », un compte y est connecté ;
+          // « out.<onglet> », déconnecté, envoyé sur la page de connexion depuis cet onglet.
+          var match = /(?:^|;\s*)flashmap_eie=(1|out\.[a-z0-9]+)(?:;|$)/.exec(document.cookie);
+          var state = match ? match[1] : null;
+          // Identifiant de l'onglet : le stockage de session est propre à chaque onglet.
+          var tab = sessionStorage.getItem('flashmap_tab');
+          // Déconnecté, revenu ici dans l'onglet passé par la page de connexion : il veut la CE.
+          // Elle reste ouverte et le témoin est effacé (un nouvel onglet, lui, aurait redirigé).
+          if (state && state === 'out.' + tab) {
+            document.cookie = 'flashmap_eie=; Max-Age=0; Path=/';
+            document.cookie = 'flashmap_eie=; Max-Age=0; Path=/; Domain=' + location.hostname;
+            state = null;
+          }
+          // Retour demandé depuis EIE (bouton du toast) : la CE reste ouverte dans cet onglet.
+          if (params.get('from') === 'eie') {
+            sessionStorage.setItem('flashmap_stay_ce', '1');
+            params.delete('from');
+            var rest = params.toString();
+            history.replaceState(null, '', path + (rest ? '?' + rest : '') + location.hash);
+            return;
+          }
+          if (sessionStorage.getItem('flashmap_stay_ce') === '1' || !state) return;
+          if (!tab) {
+            tab = Math.random().toString(36).slice(2, 10) || '0';
+            sessionStorage.setItem('flashmap_tab', tab);
+          }
+          var eie = '%REACT_APP_EIE_URL%';
+          if (eie.charAt(0) === '%') eie = '%NODE_ENV%' === 'production' ? 'https://eie.flashmap.app' : 'http://localhost:3000';
+          var target = new URL('/', eie);
+          // Lien de partage (et lien d'une leçon du MCP) : la leçon s'ouvre dans EIE.
+          var share = params.get('share');
+          if (share) target.searchParams.set('share', share);
+          // EIE sait d'où vient la visite (toast « Redirigé depuis FlashMap Community Edition »)
+          // et, sans session, de quel onglet (le témoin devient « out.<onglet> »).
+          target.searchParams.set('from', 'ce');
+          target.searchParams.set('tab', tab);
+          // src/index.js ne démarre pas l'app : elle consommerait un code de partage à usage unique.
+          window.flashmapRedirectingToEie = true;
+          location.replace(target.href);
+        } catch (e) { /* stockage de session ou URL refusés : la CE s'ouvre normalement */ }
+      })();
+    </script>
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
@@ -28,6 +80,8 @@
 
     <!-- Matomo -->
     <script>
+      // Pas de visite comptée pour la CE quand la page part vers FlashMap EIE.
+      if (!window.flashmapRedirectingToEie) {
       var _paq = window._paq = window._paq || [];
       /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
       _paq.push(['trackPageView']);
@@ -39,6 +93,7 @@
         var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
         g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
       })();
+      }
     </script>
     <!-- End Matomo Code -->
   </head>

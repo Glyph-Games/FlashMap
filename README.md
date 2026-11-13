@@ -74,6 +74,17 @@ location = /transfert.html {
 
 An `add_header` in this location replaces the ones inherited from the `server` block, including any `X-Frame-Options`, which would otherwise block the iframe.
 
+### Redirect to FlashMap EIE
+
+FlashMap EIE (school accounts and FlashMap Plus subscribers) runs on `eie.flashmap.app`. Each time a signed-in account opens EIE, it sets a `flashmap_eie=1` cookie on `.flashmap.app` for 12 months, with no personal data; EIE clears it on sign-out. A small script at the top of `public/index.html` reads it before anything else loads, and sends the visitor straight to EIE with `from=ce` and a random id of the browser tab (`tab`, kept in `sessionStorage`):
+
+- a share link (`/?share=CODE`, including the links of the FlashMap MCP server) opens the lesson in EIE;
+- when the visitor has no session there (expired after 30 days), EIE shows its sign-in page and turns the cookie into `out.<tab>`, without extending it: back here in that same tab, the Community Edition stays open and clears the cookie; a new tab is sent to the sign-in page again;
+- EIE shows a toast « Redirigé depuis FlashMap Community Edition » to a signed-out visitor, and to a signed-in one sent twice within 10 minutes, with a button back to the Community Edition (`/?from=eie`), which then stays open in that tab;
+- only the app itself redirects (`/`), never `/docs`, `/about` or `/transfert.html`, and the app does not start while the page leaves (it would otherwise use up a one-time share code).
+
+`REACT_APP_EIE_URL` sets the EIE address; by default `https://eie.flashmap.app` in a production build and `http://localhost:3000` in development (run the CE on another port, for example `PORT=3002 npm start`: cookies ignore ports, so the EIE cookie on `localhost` reaches it).
+
 ## Language
 
 Currently FlashMap is developed and available only in French, but your contribution to translate FlashMap into another language will be greatly appreciated.
