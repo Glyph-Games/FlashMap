@@ -88,6 +88,17 @@ FlashMap EIE (school accounts and FlashMap Plus subscribers) runs on `eie.flashm
 
 `REACT_APP_EIE_URL` sets the EIE address; by default `https://eie.flashmap.app` in a production build and `http://localhost:3000` in development (run the CE on another port, for example `PORT=3002 npm start`: cookies ignore ports, so the EIE cookie on `localhost` reaches it).
 
+### First visit: the showcase page
+
+A visitor who has never used FlashMap lands on the showcase page (`/about`) rather than straight in the app. A second script at the top of `public/index.html`, right after the EIE one, decides before the app loads:
+
+- the app opens when the browser already holds lessons other than the example lesson (`studyQuestData` in `localStorage`), in every tab;
+- otherwise, the visitor is sent to `/about/` once per browser tab (`flashmap_about_seen` in `sessionStorage`): coming back to `flashmap.app` in that tab, with the Back button or by typing the address, opens the app;
+- the app also opens when the visitor arrives from another page of the site (the « Ouvrir l'app » buttons of the showcase page open a new tab), for a share link (`/?share=CODE`), in the installed app (`display-mode: standalone`), and in a tab that went through FlashMap EIE; the EIE redirect always comes first;
+- only the app itself redirects (`/`), and the app does not start while the page leaves.
+
+`REACT_APP_ABOUT_URL` sets the showcase address; by default `/about/` in a production build, and no redirect at all in development.
+
 ## Language
 
 Currently FlashMap is developed and available only in French, but your contribution to translate FlashMap into another language will be greatly appreciated.

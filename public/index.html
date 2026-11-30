@@ -54,6 +54,52 @@
         } catch (e) { /* stockage de session ou URL refusés : la CE s'ouvre normalement */ }
       })();
     </script>
+    <!--
+      Premier passage sur flashmap.app : la vitrine (/about) avant l'app (README, « First visit:
+      the showcase page » ; tests : src/aboutRedirect.test.js).
+    -->
+    <script id="about-redirect">
+      (function () {
+        try {
+          if (window.flashmapRedirectingToEie) return;
+          var path = location.pathname;
+          if (path !== '/' && path !== '/index.html') return;
+          // Lien de partage (et lien d'une leçon du MCP) : la leçon s'ouvre dans l'app.
+          if (new URLSearchParams(location.search).has('share')) return;
+          // Application installée : toujours l'app.
+          if ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+            || navigator.standalone === true) return;
+          // Arrivée depuis une autre page du site (boutons « Ouvrir l'app » de la vitrine, qui
+          // ouvrent un nouvel onglet, doc, abonnement) : le visiteur a vu le site, l'app s'ouvre.
+          var site = function (host) { return host.replace(/^www\./, ''); };
+          var from = document.referrer ? new URL(document.referrer) : null;
+          var fromSite = from !== null && site(from.hostname) === site(location.hostname);
+          // Onglet déjà passé par la vitrine, ou par FlashMap EIE (redirection ci-dessus, retour
+          // depuis EIE) : il connaît FlashMap.
+          if (fromSite || sessionStorage.getItem('flashmap_tab')
+            || sessionStorage.getItem('flashmap_stay_ce') === '1') {
+            sessionStorage.setItem('flashmap_about_seen', '1');
+            return;
+          }
+          if (sessionStorage.getItem('flashmap_about_seen') === '1') return;
+          // Des leçons à lui, autres que la leçon d'exemple : l'app, dans tous les onglets.
+          // studyQuestData : leçons sans leurs cartes (lessonsMeta), ou en entier (lessons).
+          var saved = JSON.parse(localStorage.getItem('studyQuestData') || 'null');
+          var lessons = saved && (saved.lessonsMeta || saved.lessons);
+          if (lessons && Object.keys(lessons).some(function (id) { return id !== 'default'; })) return;
+          var about = '%REACT_APP_ABOUT_URL%';
+          if (about.charAt(0) === '%') {
+            if ('%NODE_ENV%' !== 'production') return; // pas de vitrine en développement
+            about = '/about/';
+          }
+          // De retour sur flashmap.app dans cet onglet (bouton Retour, adresse tapée), l'app s'ouvre.
+          sessionStorage.setItem('flashmap_about_seen', '1');
+          // src/index.js ne démarre pas l'app.
+          window.flashmapRedirectingToAbout = true;
+          location.replace(about);
+        } catch (e) { /* stockage refusé ou données illisibles : l'app s'ouvre normalement */ }
+      })();
+    </script>
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#000000" />
