@@ -4,9 +4,10 @@ import './index.css';
 import Router from './Router';
 import reportWebVitals from './reportWebVitals';
 
-// public/index.html redirige déjà vers FlashMap EIE : rien ne démarre. L'app lirait sinon le
-// code de partage de l'adresse, et un partage à usage unique serait consommé avant EIE.
-if (!window.flashmapRedirectingToEie) {
+// public/index.html redirige déjà vers FlashMap EIE, ou vers la vitrine au premier passage : rien
+// ne démarre. L'app lirait sinon le code de partage de l'adresse, et un partage à usage unique
+// serait consommé avant EIE.
+if (!window.flashmapRedirectingToEie && !window.flashmapRedirectingToAbout) {
   const root = ReactDOM.createRoot(document.getElementById('root'));
   root.render(
     <React.StrictMode>
