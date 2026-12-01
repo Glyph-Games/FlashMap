@@ -4857,7 +4857,7 @@ Règles :
           <div className="bg-white rounded-xl shadow-lg p-4 sm:p-6 animate-slide-in" key={`flashcards-${animationKey}`}>
             <div className="flex justify-between items-center gap-2 mb-4">
               <div className="text-sm text-gray-600">
-                Cartes à réviser : <span className="font-bold text-indigo-600">{dueCards.length}</span>
+                Cartes à réviser : <span translate="no" className="font-bold text-indigo-600">{dueCards.length}</span>
               </div>
               <button
                 onClick={() => {
@@ -4970,7 +4970,7 @@ Règles :
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-6">
               <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Associez les Paires !</h2>
               <div className="text-base sm:text-lg font-bold text-indigo-600">
-                {matchedPairs.length} / {matchCards.length / 2} associées
+                <span translate="no">{matchedPairs.length} / {matchCards.length / 2}</span> associées
               </div>
             </div>
 
@@ -5076,14 +5076,16 @@ Règles :
                   <span className="text-xs font-semibold bg-purple-100 text-purple-600 px-2 py-0.5 rounded-full">Mode libre</span>
                 )}
               </div>
+              {/* Compteurs en translate="no" : Google Traduction remplace les textes de la page par les siens,
+                  et React, qui ne met à jour que ses propres nœuds, laisserait le score figé à 0 / 0. */}
               <div className="flex items-center gap-2">
                 {!mcqIsFreeMode && (
-                  <span className="text-sm font-medium text-gray-500">
+                  <span translate="no" className="text-sm font-medium text-gray-500">
                     {mcqCorrectCount} / {mcqDueTotal}
                   </span>
                 )}
                 <div className="text-base font-bold text-green-600">
-                  Score: {mcqScore} / {mcqTotal}
+                  Score : <span translate="no">{mcqScore} / {mcqTotal}</span>
                 </div>
               </div>
             </div>
@@ -5223,12 +5225,12 @@ Règles :
               </div>
               <div className="flex items-center gap-2">
                 {!typeIsFreeMode && (
-                  <span className="text-sm font-medium text-gray-500">
+                  <span translate="no" className="text-sm font-medium text-gray-500">
                     {typeCorrectCount} / {typeDueTotal}
                   </span>
                 )}
                 <div className="text-base font-bold text-orange-600">
-                  Score: {typeScore} / {typeTotal}
+                  Score : <span translate="no">{typeScore} / {typeTotal}</span>
                 </div>
               </div>
             </div>
