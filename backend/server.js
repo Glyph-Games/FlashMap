@@ -13,6 +13,12 @@ const db = require('./models/db');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Nginx (sur la même machine) transmet l'adresse du client dans X-Forwarded-For : sans ce
+// réglage, toutes les requêtes viendraient de 127.0.0.1 et partageraient les mêmes limites de
+// débit (partage, récupération, connexion). Seul un proxy local est cru, donc un client ne
+// peut pas se donner une autre adresse en envoyant lui-même cet en-tête.
+app.set('trust proxy', 'loopback');
+
 // Middleware
 const allowedOrigins = (process.env.ALLOWED_ORIGIN || 'http://localhost:3000').split(',').map(o => o.trim());
 app.use(cors({
