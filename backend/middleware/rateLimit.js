@@ -1,9 +1,22 @@
 const rateLimit = require('express-rate-limit');
 
-// Rate limiter pour le partage de leçons
+// Partages par heure et par IP : 10 pour un navigateur.
+// Le serveur MCP (mcp.flashmap.app) partage pour tous ses utilisateurs à la fois, donc
+// toutes ses requêtes arrivent avec la même IP, la sienne : avec la limite habituelle, un
+// seul utilisateur épuiserait le quota de tous les autres. Les IP listées dans
+// MCP_SHARE_IPS (séparées par des virgules) ont donc droit à MCP_SHARE_MAX partages.
+// Sans cette variable, rien ne change : une installation qui n'héberge pas de serveur MCP
+// garde la limite de 10 pour tout le monde.
+const SHARE_MAX = 10;
+const MCP_SHARE_IPS = (process.env.MCP_SHARE_IPS || '')
+  .split(',')
+  .map(ip => ip.trim())
+  .filter(Boolean);
+const MCP_SHARE_MAX = Number(process.env.MCP_SHARE_MAX) || 300;
+
 const shareLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 heure
-  max: 10, // Maximum 10 partages par heure par IP
+  max: (req) => (MCP_SHARE_IPS.includes(req.ip) ? MCP_SHARE_MAX : SHARE_MAX),
   message: {
     error: 'Trop de partages effectués. Veuillez réessayer dans une heure.',
     retryAfter: 3600

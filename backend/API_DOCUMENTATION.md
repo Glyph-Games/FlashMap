@@ -20,7 +20,7 @@ Aucune authentification n'est requise pour cette API.
 
 Des limites de taux sont appliquées pour prévenir les abus :
 
-- **Partage de leçons** : 10 requêtes par heure par IP
+- **Partage de leçons** : 10 requêtes par heure par IP (les serveurs MCP listés dans `MCP_SHARE_IPS` ont droit à `MCP_SHARE_MAX`, 300 par défaut : leurs requêtes arrivent toutes avec la même IP pour tous leurs utilisateurs)
 - **Récupération de leçons** : 30 requêtes par 15 minutes par IP
 
 Les en-têtes de réponse incluent :
